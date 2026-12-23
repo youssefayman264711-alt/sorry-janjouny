@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>100 Ways to Say Sorry to my janjouny</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0a18; }
+    body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    canvas { display: block; }
+    button { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+             padding: 10px 20px; border-radius: 20px; border: 1px solid #cda55a;
+             background: #180f24; color: #f0e4d7; font: 15px Arial, sans-serif; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="cv" role="img" aria-label="100 ways to say sorry to my janjouny"></canvas>
+  <button id="music">♪ Play music</button>
+  <script>
+    const PHRASES = `I'm sorry
+I was wrong
+Please forgive me
+That's on me
+I messed up
+I owe you an apology
+I take the blame
+I made a mistake
+I regret it
+I feel terrible
+I never meant to hurt you
+I let you down
+I should have listened
+I should have called
+I should have known
+I was careless
+I was selfish
+I was unfair
+I was too harsh
+I was stubborn
+I spoke too soon
+I crossed a line
+I overreacted
+I jumped to conclusions
+I didn't think it through
+I wasn't paying attention
+I ignored your feelings
+I made you wait
+I forgot what mattered
+I broke your trust
+You deserved better
+You were right
+You didn't deserve that
+It wasn't your fault
+Your feelings matter
+I hear you now
+I understand why it hurt
+I see it clearly now
+I wish I could undo it
+I'd take it back
+I hate that I upset you
+I hate seeing you sad
+Sorry for my tone
+Sorry for my words
+Sorry for my silence
+Sorry for the tears
+Sorry for the worry
+Sorry for being late
+Sorry for shutting you out
+Sorry for doubting you
+Sorry for snapping
+Sorry for not asking
+Sorry I wasn't there
+Sorry I broke my promise
+Sorry it took so long
+Sorry I made it about me
+Let me make it right
+Let me try again
+Let me listen this time
+Tell me how to fix it
+Tell me what you need
+I'll do better
+I'll be more patient
+I'll be more careful
+I'll show you, not just say it
+I'm learning from this
+I'm working on myself
+I'll earn your trust back
+I won't brush it off
+I'm here when you're ready
+Take all the time you need
+No excuses this time
+No "but", just sorry
+My pride got in the way
+My bad, truly
+Mea culpa
+I come in peace
+Can we talk?
+Can we start over?
+Can I make it up to you?
+Will you forgive me?
+I brought snacks
+You can pick the movie
+I miss your laugh
+I miss us
+You mean so much to me
+You matter more than my pride
+I care about you
+I'd rather lose the argument
+We're on the same side
+I don't want to lose this
+Thank you for your patience
+Thank you for telling me
+I'm grateful for you
+I'm truly sorry
+I'm so, so sorry
+From my heart, sorry
+Sorry, and I mean it
+I love you, forgive me
+I'm sorry. Always.`.split("\n");
+
+    const W = 800, H = 800, CX = 400, CY = 400;
+    const INNER = 180, TEXT_R = 192, RING = 368;
+    const STOPS = [[0, [125,140,235]], [0.35, [180,110,200]],
+                   [0.60, [225,110,140]], [0.85, [225,175,105]],
+                   [1, [245,235,215]]];
+    const GOLD = [205,165,90], CREAM = [240,228,215], BG = [24,15,36];
+    const TICK_MS = 16, GAP = 10;
+
+    const rgb = c => `rgb(${c.map(Math.round).join(",")})`;
+    const mix = (a, b, t) => {
+      t = Math.max(0, Math.min(1, t));
+      return a.map((x, i) => x + (b[i] - x) * t);
+    };
+    function colorAt(t) {
+      for (let i = 0; i < STOPS.length - 1; i++) {
+        const [p0, c0] = STOPS[i], [p1, c1] = STOPS[i + 1];
+        if (t <= p1) return mix(c0, c1, (t - p0) / (p1 - p0));
+      }
+      return STOPS[STOPS.length - 1][1];
+    }
+    const polar = (r, a) => [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+
+    const cv = document.getElementById("cv");
+    const ctx = cv.getContext("2d");
+    let scale = 1;
+
+    function resize() {
+      const size = Math.min(innerWidth, innerHeight, H);
+      const dpr = devicePixelRatio || 1;
+      cv.style.width = cv.style.height = size + "px";
+      cv.width = cv.height = Math.round(size * dpr);
+      scale = cv.width / W;
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    const stars = Array.from({length: 110}, () => ({
+      x: Math.random() * W, y: Math.random() * H, phase: Math.random() * 6.3
+    }));
+    const items = PHRASES.map((text, i) => ({
+      text, a: 2 * Math.PI * i / PHRASES.length,
+      color: colorAt(i / (PHRASES.length - 1))
+    }));
+
+    let tick = 0, born = [], current = 0, changed = 0;
+    function show(i) { current = i; changed = tick; }
+    function update() {
+      const n = born.length;
+      if (n < items.length && tick % GAP === 0) {
+        born.push(tick);
+        show(n);
+      } else if (n === items.length && tick - changed > 70) {
+        show(Math.floor(Math.random() * n));
+      }
+      tick++;
+    }
+    function wrap(text, maxWidth) {
+      const lines = [];
+      let line = "";
+      for (const word of text.split(" ")) {
+        const test = line ? line + " " + word : word;
+        if (line && ctx.measureText(test).width > maxWidth) {
+          lines.push(line); line = word;
+        } else line = test;
+      }
+      lines.push(line);
+      return lines;
+    }
+
+    function draw() {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      for (let y = 0; y < H; y += 4) {
+        ctx.fillStyle = rgb(mix([10,10,24], [38,16,42], y / H));
+        ctx.fillRect(0, y, W, 4.5);
+      }
+      for (const s of stars) {
+        ctx.fillStyle = rgb(mix(BG, CREAM, 0.25 + 0.2 * Math.sin(tick * 0.08 + s.phase)));
+        ctx.beginPath();
+        ctx.arc(s.x + 1, s.y + 1, 1, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#3b2c4d";
+      ctx.beginPath();
+      ctx.arc(CX, CY, INNER, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      const progress = Math.min(1, tick / (GAP * items.length));
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rgb(GOLD);
+      ctx.beginPath();
+      ctx.arc(CX, CY, RING, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress);
+      ctx.stroke();
+
+      ctx.font = "11px Arial, sans-serif";
+      ctx.textBaseline = "middle";
+      born.forEach((bornAt, i) => {
+        const {text, a, color} = items[i];
+        const u = Math.min(1, (tick - bornAt) / 25);
+        const ease = 1 - (1 - u) ** 3;
+        const [x, y] = polar(TEXT_R - 25 * (1 - ease), a);
+        let c = mix(BG, color, ease);
+        if (i === current) c = mix(c, [255,255,255], 0.75);
+        const left = Math.sin(a) < -1e-9;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(a - Math.PI / 2 + (left ? Math.PI : 0));
+        ctx.textAlign = left ? "right" : "left";
+        ctx.fillStyle = rgb(c);
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      });
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = rgb(GOLD);
+      ctx.font = "bold 13px Arial, sans-serif";
+      ctx.fillText("100 WAYS TO SAY SORRY", CX, CY - 80);
+      ctx.fillText("TO MY JANJOUNY", CX, CY - 64);
+
+      ctx.fillStyle = rgb(mix(BG, CREAM, (tick - changed) / 8));
+      ctx.font = "italic 26px Georgia, serif";
+      const lines = wrap(PHRASES[current], 290);
+      lines.forEach((l, i) => ctx.fillText(l, CX, CY + (i - (lines.length - 1) / 2) * 30));
+
+      ctx.strokeStyle = "#6b5540";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(CX - 25, CY + 55);
+      ctx.lineTo(CX + 25, CY + 55);
+      ctx.stroke();
+
+      ctx.fillStyle = "#8a7560";
+      ctx.font = "12px Arial, sans-serif";
+      ctx.fillText("# " + String(current + 1).padStart(3, "0"), CX, CY + 78);
+    }
+
+    let last = performance.now(), acc = TICK_MS;
+    function frame(now) {
+      acc += Math.min(now - last, 100);
+      last = now;
+      while (acc >= TICK_MS) { update(); acc -= TICK_MS; }
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    const button = document.getElementById("music");
+    const song = new Audio("song.mp3");
+    song.loop = true;
+    let audio, playing = false, useSong = false, timers = [];
+
+    const BARS = [[45,69,72,76,74], [41,72,69,65,69], [48,67,72,76,79], [43,74,71,67,71]];
+    function note(midi, start, length, volume) {
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + length);
+    }
+    let bar = 0;
+    function playBar() {
+      const [bass, ...melody] = BARS[bar++ % BARS.length];
+      const t = audio.currentTime + 0.05;
+      note(bass, t, 3.1, 0.12);
+      melody.forEach((m, i) => note(m, t + i * 0.8, 1.4, 0.09));
+    }
+    function say(text) {
+      if (!window.speechSynthesis || speechSynthesis.speaking) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }
+    button.onclick = async () => {
+      if (playing) {
+        playing = false;
+        song.pause();
+        timers.forEach(clearInterval);
+        if (audio) audio.suspend();
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        button.textContent = "♪ Play music";
+        return;
+      }
+      playing = true;
+      button.textContent = "Pause music";
+      say("I'm so sorry, janjouny");
+      timers = [setInterval(() => say(PHRASES[current]), 6000)];
+      try {
+        await song.play();
+        useSong = true;
+      } catch (e) {
+        useSong = false;
+      }
+      if (!useSong && playing) {
+        audio = audio || new AudioContext();
+        audio.resume();
+        playBar();
+        timers.push(setInterval(playBar, 3200));
+      }
+    };
+  </script>
+</body>
+</html>
